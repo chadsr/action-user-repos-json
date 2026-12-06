@@ -1,7 +1,9 @@
 export type RepositorySortKey =
     | 'createdAt'
+    | 'lastActivityAt'
     | 'name'
     | 'owner'
+    | 'pushedAt'
     | 'stargazerCount'
     | 'updatedAt'
     | 'url';
@@ -15,9 +17,11 @@ export interface Repository {
     createdAt: Date;
     description?: string;
     languages: string[];
+    lastActivityAt: Date;
     lastContributedAt?: Date;
     name: string;
     owner: string;
+    pushedAt?: Date;
     stargazerCount: number;
     topics: string[];
     updatedAt: Date;

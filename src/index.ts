@@ -11,12 +11,16 @@ import fs from 'fs';
 
 const VALID_SORT_KEYS: readonly RepositorySortKey[] = [
     'createdAt',
+    'lastActivityAt',
     'name',
     'owner',
+    'pushedAt',
     'stargazerCount',
     'updatedAt',
     'url',
 ];
+
+const DEFAULT_SORT_KEY: RepositorySortKey = 'pushedAt';
 
 const sortRepos = (
     repos: Repository[],
@@ -73,12 +77,12 @@ const main = async () => {
     let outputPath = getInput('output-path');
     if (outputPath === '') outputPath = './repos.json';
 
-    const sortByRaw: string = getInput('sort-by') || 'updatedAt';
+    const sortByRaw: string = getInput('sort-by') || DEFAULT_SORT_KEY;
     const sortBy: RepositorySortKey = VALID_SORT_KEYS.includes(
         sortByRaw as RepositorySortKey,
     )
         ? (sortByRaw as RepositorySortKey)
-        : 'updatedAt';
+        : DEFAULT_SORT_KEY;
 
     const sortAsc = getInput('sort-asc') === 'true';
 
