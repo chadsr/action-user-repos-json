@@ -25,6 +25,7 @@ const gqlRepoFields = `
     stargazerCount
     createdAt
     updatedAt
+    pushedAt
     languages(first: $language_limit, orderBy: { field: SIZE, direction: DESC }) {
         edges {
             node {
@@ -53,7 +54,7 @@ export const gqlRepositories = `
         user(login: $login) {
             repositories(
                 first: $limit
-                orderBy: { field: UPDATED_AT, direction: DESC }
+                orderBy: { field: PUSHED_AT, direction: DESC }
             ) {
                 edges {
                     node {
@@ -118,27 +119,38 @@ const ONE_YEAR_MS = 365 * 24 * 60 * 60 * 1000;
 /**
  * Maps a raw repository node from the GraphQL response into a Repository object.
  */
-const mapRepoNode = (node: GithubRepository): Repository => ({
-    owner:
-        node.owner?.login ??
-        (() => {
-            throw new Error('Repository node missing owner.login');
-        })(),
-    name: node.name,
-    description: node.description ?? undefined,
-    stargazerCount: node.stargazerCount,
-    createdAt: new Date(node.createdAt as string),
-    updatedAt: new Date(node.updatedAt as string),
-    url: node.url as string,
-    languages:
-        node.languages?.edges
-            ?.map((langEdge) => langEdge?.node?.name)
-            .filter((name): name is string => name !== undefined) ?? [],
-    topics:
-        node.repositoryTopics?.edges
-            ?.map((topicEdge) => topicEdge?.node?.topic?.name)
-            ?.filter((name): name is string => name !== undefined) ?? [],
-});
+export const mapRepoNode = (node: GithubRepository): Repository => {
+    const updatedAt = new Date(node.updatedAt as string);
+    // GitHub's updatedAt ignores pushes, and pushedAt is null for empty repos.
+    const pushedAt = node.pushedAt
+        ? new Date(node.pushedAt as string)
+        : undefined;
+
+    return {
+        owner:
+            node.owner?.login ??
+            (() => {
+                throw new Error('Repository node missing owner.login');
+            })(),
+        name: node.name,
+        description: node.description ?? undefined,
+        stargazerCount: node.stargazerCount,
+        createdAt: new Date(node.createdAt as string),
+        updatedAt,
+        pushedAt,
+        // The later of a push and a metadata change
+        lastActivityAt: pushedAt && pushedAt > updatedAt ? pushedAt : updatedAt,
+        url: node.url as string,
+        languages:
+            node.languages?.edges
+                ?.map((langEdge) => langEdge?.node?.name)
+                .filter((name): name is string => name !== undefined) ?? [],
+        topics:
+            node.repositoryTopics?.edges
+                ?.map((topicEdge) => topicEdge?.node?.topic?.name)
+                ?.filter((name): name is string => name !== undefined) ?? [],
+    };
+};
 
 /**
  * Fetches repositories for a given GitHub user.

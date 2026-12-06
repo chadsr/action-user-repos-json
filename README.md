@@ -17,8 +17,15 @@ Optional configuration criteria are provided to filter the results.
 | `include-contributed` | Whether to include repositories the user has contributed to but does not own | `false` |
 | `contributed-limit` | Limit the number of contributed-to repositories to retrieve (only used when `include-contributed` is `true`) | `100` |
 | `output-path` | Output file path | `${{ github.workspace }}/repositories.json` |
-| `sort-by` | Repository field to sort results by (`createdAt`, `name`, `owner`, `stargazerCount`, `updatedAt`, `url`) | `updatedAt` |
 | `sort-asc` | Sort in ascending order instead of the default descending | `false` |
+| `sort-by` | Repository field to sort results by (`createdAt`, `name`, `owner`, `stargazerCount`, `url`, `pushedAt`, `updatedAt`, `lastActivityAt`) | `pushedAt` |
+
+
+> `pushedAt` sorts by last push time (to any branch).
+>
+> `updatedAt` sorts by stars, description, topic edit times.
+>
+> `lastActivityAt` sorts as a composite of both `pushedAt` & `updatedAt`.
 
 ## Outputs
 
@@ -65,8 +72,10 @@ The action generates a JSON file containing an object with a `repositories` key.
             "languages": [
                 "TypeScript"
             ],
+            "lastActivityAt": "2024-06-01T12:00:00.000Z",
             "name": "action-user-repos-json",
             "owner": "chadsr",
+            "pushedAt": "2024-05-28T15:30:00.000Z",
             "stargazerCount": 42,
             "topics": [
                 "github-action",
@@ -83,9 +92,11 @@ The action generates a JSON file containing an object with a `repositories` key.
             "languages": [
                 "Rust"
             ],
+            "lastActivityAt": "2024-06-20T08:00:00.000Z",
             "lastContributedAt": "2024-03-10T14:22:00.000Z",
             "name": "cool-project",
             "owner": "someone-else",
+            "pushedAt": "2024-06-20T08:00:00.000Z",
             "stargazerCount": 150,
             "topics": ["cool-project"],
             "updatedAt": "2024-05-15T09:00:00.000Z",

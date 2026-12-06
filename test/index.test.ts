@@ -79,11 +79,11 @@ describe('fetchRepos()', () => {
         });
     });
 
-    test('repos should be sorted by updatedAt (latest first)', () => {
+    test('repos should be sorted by pushedAt (latest first)', () => {
         for (let i = 1; i < repos.length; i++) {
-            expect(repos[i - 1].updatedAt.getTime()).toBeGreaterThanOrEqual(
-                repos[i].updatedAt.getTime(),
-            );
+            const previous = repos[i - 1].pushedAt?.getTime() ?? 0;
+            const current = repos[i].pushedAt?.getTime() ?? 0;
+            expect(previous).toBeGreaterThanOrEqual(current);
         }
     });
 });

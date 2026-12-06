@@ -26,8 +26,8 @@ inputs:
     description: "Output file path"
     default: ${{ github.workspace }}/repositories.json
   sort-by:
-    description: "Repository field to sort results by (createdAt, name, owner, stargazerCount, updatedAt, url)"
-    default: "updatedAt"
+    description: "Repository field to sort results by (createdAt, name, owner, stargazerCount, updatedAt, url, pushedAt, lastActivityAt)"
+    default: "pushedAt"
   sort-asc:
     description: "Sort in ascending order instead of the default descending"
     default: "false"
