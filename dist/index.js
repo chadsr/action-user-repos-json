@@ -24350,6 +24350,7 @@ var gqlRepoFields = `
     stargazerCount
     createdAt
     updatedAt
+    pushedAt
     languages(first: $language_limit, orderBy: { field: SIZE, direction: DESC }) {
         edges {
             node {
@@ -24377,7 +24378,7 @@ var gqlRepositories = `
         user(login: $login) {
             repositories(
                 first: $limit
-                orderBy: { field: UPDATED_AT, direction: DESC }
+                orderBy: { field: PUSHED_AT, direction: DESC }
             ) {
                 edges {
                     node {
@@ -24420,19 +24421,26 @@ var gqlContributionRepositories = `
     }
 `;
 var ONE_YEAR_MS = 365 * 24 * 60 * 60 * 1e3;
-var mapRepoNode = (node) => ({
-  owner: node.owner?.login ?? (() => {
-    throw new Error("Repository node missing owner.login");
-  })(),
-  name: node.name,
-  description: node.description ?? void 0,
-  stargazerCount: node.stargazerCount,
-  createdAt: new Date(node.createdAt),
-  updatedAt: new Date(node.updatedAt),
-  url: node.url,
-  languages: node.languages?.edges?.map((langEdge) => langEdge?.node?.name).filter((name) => name !== void 0) ?? [],
-  topics: node.repositoryTopics?.edges?.map((topicEdge) => topicEdge?.node?.topic?.name)?.filter((name) => name !== void 0) ?? []
-});
+var mapRepoNode = (node) => {
+  const updatedAt = new Date(node.updatedAt);
+  const pushedAt = node.pushedAt ? new Date(node.pushedAt) : void 0;
+  return {
+    owner: node.owner?.login ?? (() => {
+      throw new Error("Repository node missing owner.login");
+    })(),
+    name: node.name,
+    description: node.description ?? void 0,
+    stargazerCount: node.stargazerCount,
+    createdAt: new Date(node.createdAt),
+    updatedAt,
+    pushedAt,
+    // The later of a push and a metadata change
+    lastActivityAt: pushedAt && pushedAt > updatedAt ? pushedAt : updatedAt,
+    url: node.url,
+    languages: node.languages?.edges?.map((langEdge) => langEdge?.node?.name).filter((name) => name !== void 0) ?? [],
+    topics: node.repositoryTopics?.edges?.map((topicEdge) => topicEdge?.node?.topic?.name)?.filter((name) => name !== void 0) ?? []
+  };
+};
 var fetchRepos = async (options) => {
   const { octokit, username, minStargazerCount, limit, languagesLimit } = options;
   const variables = {
@@ -24513,12 +24521,15 @@ var fetchContributedRepos = async (options) => {
 var import_fs3 = __toESM(require("fs"));
 var VALID_SORT_KEYS = [
   "createdAt",
+  "lastActivityAt",
   "name",
   "owner",
+  "pushedAt",
   "stargazerCount",
   "updatedAt",
   "url"
 ];
+var DEFAULT_SORT_KEY = "pushedAt";
 var sortRepos = (repos, sortBy, ascending) => {
   repos.sort((a, b) => {
     const aVal = a[sortBy];
@@ -24553,10 +24564,10 @@ var main = async () => {
   const contributedLimit = contributedLimitInput === "" ? 100 : parseInt(contributedLimitInput);
   let outputPath = getInput("output-path");
   if (outputPath === "") outputPath = "./repos.json";
-  const sortByRaw = getInput("sort-by") || "updatedAt";
+  const sortByRaw = getInput("sort-by") || DEFAULT_SORT_KEY;
   const sortBy = VALID_SORT_KEYS.includes(
     sortByRaw
-  ) ? sortByRaw : "updatedAt";
+  ) ? sortByRaw : DEFAULT_SORT_KEY;
   const sortAsc = getInput("sort-asc") === "true";
   const octokit = getOctokit(token);
   const fetchOptions = {
